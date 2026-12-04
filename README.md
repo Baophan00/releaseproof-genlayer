@@ -137,7 +137,7 @@ surge app releaseproof-genlayer.surge.sh
 
 | Check | Result |
 | --- | --- |
-| Direct test suite | 34 passed in 2.33 s (Python 3.13.7, genlayer-test 0.29.2) |
+| Direct test suite | 34 passed (Python 3.13.7, genlayer-test 0.29.2) |
 | Contract deploy | `0x8c58…321f`, leader `execution_result = SUCCESS` |
 | `stats()` after deploy | `{"releases":0,"pending":0,"verified":0,"repositories":0}` |
 | Seed round | 2/2 releases verified, leader `SUCCESS` on all four writes |
