@@ -176,6 +176,19 @@ class TestVerify:
         assert out["last_error"] == ""
         assert contract.is_verified("1") is True
 
+    def test_mock_web_matches_the_exact_release_api_url(
+        self, direct_vm, direct_deploy, direct_alice
+    ):
+        contract = deploy(direct_deploy)
+        registered(contract, direct_vm, direct_alice)
+        direct_vm.mock_web(API_220, {"status": 200, "body": json.dumps(payload())})
+        direct_vm.warp("2026-12-04T10:05:00+00:00")
+
+        out = contract.verify("1")
+
+        assert out["status"] == "verified"
+        assert out["release_url"] == "https://github.com/genlayerlabs/genlayer-js/releases/tag/v2.2.0"
+
     def test_verify_calls_the_api_for_the_registered_case(
         self, direct_vm, direct_deploy, direct_alice
     ):

@@ -105,7 +105,7 @@ Untrusted values from GitHub and from the contract are rendered with `textConten
 /Users/baophan/agent-escrow-genlayer/.venv/bin/python -m pytest tests/direct -q
 ```
 
-**33 passed.** The suite covers registration validation, case-insensitive duplicate refusal, preserved case, exact field storage, tag mismatch, draft, 404, non-JSON, unreachable, missing fields, insecure URLs, asset counts, oversized bodies, views, pagination, owner filtering, stats, re-verification timestamps, and a regression that a submitter cannot flag a record verified without an API match.
+**34 passed.** The suite covers registration validation, case-insensitive duplicate refusal, preserved case, exact field storage, tag mismatch, draft, 404, non-JSON, unreachable, missing fields, insecure URLs, asset counts, oversized bodies, views, pagination, owner filtering, stats, re-verification timestamps, and a regression that a submitter cannot flag a record verified without an API match.
 
 `tests/direct/test_method_signature.py` adds AST checks: the exact `Depends` header, every method self-first with a return annotation, no static methods, the exact storage types, and no status parameter on the write surface.
 
@@ -137,7 +137,7 @@ surge app releaseproof-genlayer.surge.sh
 
 | Check | Result |
 | --- | --- |
-| Direct test suite | 33 passed in 1.86 s (Python 3.13.7, genlayer-test 0.29.2) |
+| Direct test suite | 34 passed in 2.33 s (Python 3.13.7, genlayer-test 0.29.2) |
 | Contract deploy | `0x8c58…321f`, leader `execution_result = SUCCESS` |
 | `stats()` after deploy | `{"releases":0,"pending":0,"verified":0,"repositories":0}` |
 | Seed round | 2/2 releases verified, leader `SUCCESS` on all four writes |
