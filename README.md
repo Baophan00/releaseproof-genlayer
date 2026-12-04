@@ -89,6 +89,16 @@ The console is framework-free HTML/CSS/JS with a locally bundled `genlayer-js` 2
 
 Untrusted values from GitHub and from the contract are rendered with `textContent` only; the app never uses `innerHTML`.
 
+### Screens
+
+| Public ledger | Verified release |
+| --- | --- |
+| ![Public ledger](docs/ledger-desktop.png) | ![Verified release detail](docs/detail-verified.png) |
+
+| Pending claim | Mobile ledger |
+| --- | --- |
+| ![Pending release detail](docs/detail-pending.png) | ![Mobile ledger](docs/mobile-ledger.png) |
+
 ## Tests
 
 ```bash
