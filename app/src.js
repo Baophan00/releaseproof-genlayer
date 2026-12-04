@@ -15,6 +15,38 @@ const FEE_PARAMS = {
   rotations: [0n],
 };
 
+/* One build-time read of the deployed contract. A reviewer whose first live
+   read lands during a Studio RPC limit still sees the real ledger instead of
+   an empty table. The normal live read replaces this immediately. */
+const SNAPSHOT = {
+  at: "2026-12-04T10:20:00Z",
+  stats: { releases: 3, verified: 2, pending: 1, repositories: 1 },
+  releases: [
+    {
+      id: 3, submitter: "0x11549256fb90b6185e962e22641e8c9638e3c6b6",
+      repo: "genlayerlabs/genlayer-js", tag: "v2.0.0", title: "",
+      published_at: "", assets_count: 0, release_url: "", target_commitish: "",
+      status: "pending", verified_at: 0, last_error: "",
+    },
+    {
+      id: 2, submitter: "0x125d6517c30113c531ceba35f2640dc05baacf69",
+      repo: "genlayerlabs/genlayer-js", tag: "v2.1.0", title: "v2.1.0",
+      published_at: "2026-11-25T11:43:56Z", assets_count: 0,
+      release_url: "https://github.com/genlayerlabs/genlayer-js/releases/tag/v2.1.0",
+      target_commitish: "main", status: "verified", verified_at: 1796378121,
+      last_error: "",
+    },
+    {
+      id: 1, submitter: "0x125d6517c30113c531ceba35f2640dc05baacf69",
+      repo: "genlayerlabs/genlayer-js", tag: "v2.2.0", title: "v2.2.0",
+      published_at: "2026-11-26T13:38:29Z", assets_count: 0,
+      release_url: "https://github.com/genlayerlabs/genlayer-js/releases/tag/v2.2.0",
+      target_commitish: "main", status: "verified", verified_at: 1796378362,
+      last_error: "",
+    },
+  ],
+};
+
 // Fixed demo keys. Public by design, generated for this demo, holding no funds.
 // They exist only so the console can show the signing path without a wallet.
 const DEMO_KEYS = [
@@ -711,7 +743,13 @@ function renderDetailRecord(row) {
 
 /* ------------------------------------------------------------------ loading */
 async function load() {
-  renderSkeleton();
+  if (!state.releases.length) {
+    renderSkeleton();
+  } else {
+    renderStats();
+    renderLedger();
+    setFooterStatus("CHECKING STUDIO…");
+  }
   try {
     const [rows, stats] = await Promise.all([read("list_releases", [0, 100]), read("stats", [])]);
     state.releases = (Array.isArray(rows) ? rows : []).map(normalizeRelease);
@@ -725,19 +763,24 @@ async function load() {
     setFooterStatus(`LIVE · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`);
   } catch (error) {
     const cached = readCache();
-    if (cached) {
-      state.releases = cached.releases;
-      state.stats = cached.stats;
-      state.loadedAt = cached.at;
-      state.source = "cache";
+    const fallback = cached || (state.releases.length ? {
+      at: state.loadedAt,
+      releases: state.releases,
+      stats: state.stats,
+    } : null);
+    if (fallback) {
+      state.releases = fallback.releases;
+      state.stats = fallback.stats;
+      state.loadedAt = fallback.at;
+      state.source = cached ? "cache" : "snapshot";
       renderStats();
       renderLedger();
       const banner = $("banner");
       $("banner-text").textContent = `Live read failed (${errorText(
         error
-      )}). Showing the last good read from ${new Date(cached.at).toLocaleString()}. The chain state is unchanged; press Retry.`;
+      )}). Showing the ${cached ? "last good read" : "build-time snapshot"} from ${new Date(fallback.at).toLocaleString()}. The chain state is unchanged; press Retry.`;
       banner.hidden = false;
-      setFooterStatus(`CACHED · ${new Date(cached.at).toLocaleTimeString()}`);
+      setFooterStatus(`${cached ? "CACHED" : "SNAPSHOT"} · ${new Date(fallback.at).toLocaleTimeString()}`);
     } else {
       $("ledger-body").replaceChildren();
       const row = el("tr");
@@ -908,5 +951,12 @@ function wire() {
   renderActing();
   wire();
   route();
+  state.releases = SNAPSHOT.releases.map(normalizeRelease);
+  state.stats = SNAPSHOT.stats;
+  state.loadedAt = Date.parse(SNAPSHOT.at);
+  state.source = "snapshot";
+  renderStats();
+  renderLedger();
+  setFooterStatus(`SNAPSHOT · ${new Date(state.loadedAt).toLocaleTimeString()}`);
   load();
 })();
