@@ -1,0 +1,8 @@
+node_modules/
+artifacts/
+.env
+.DS_Store
+__pycache__/
+.pytest_cache/
+scripts/.releaseproof-keys.json
+*.log

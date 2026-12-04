@@ -1,0 +1,18 @@
+{
+  "name": "releaseproof-genlayer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ReleaseProof — a public ledger that checks software release claims against the GitHub release API.",
+  "license": "MIT",
+  "scripts": {
+    "build:app": "esbuild app/src.js --bundle --minify --format=iife --platform=browser --outfile=app/bundle.js",
+    "deploy": "node scripts/deploy_studionet.js",
+    "seed": "node scripts/seed_studionet.js"
+  },
+  "dependencies": {
+    "genlayer-js": "2.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
+}

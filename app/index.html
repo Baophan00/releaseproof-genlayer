@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReleaseProof — release claims, checked at the source</title>
+  <meta name="description" content="A public ledger that checks software release claims against the GitHub release API in one GenLayer consensus round. No model, no self-issued badge.">
+  <meta property="og:title" content="ReleaseProof — release claims, checked at the source">
+  <meta property="og:description" content="Every validator reads the GitHub release API and must agree on exactly what it returned.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23101214'/%3E%3Cpath d='M14 16h18c12 0 18 7 18 16s-6 16-18 16H14V16zm10 9v14h8c6 0 9-3 9-7s-3-7-9-7h-8z' fill='%23C7F464'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="gridlines" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="brand" href="#/" aria-label="ReleaseProof home">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 28 28" role="img"><path d="M3 3h11c7 0 11 4 11 11s-4 11-11 11H3V3zm7 6v11h4c4 0 6-2 6-5.5S18 9 14 9h-4z" fill="currentColor"/></svg>
+    </span>
+    <span class="brand-text">
+      <strong>RELEASEPROOF</strong>
+      <small>PUBLIC RELEASE LEDGER</small>
+    </span>
+  </a>
+  <nav class="nav" aria-label="Primary">
+    <a href="#/" data-nav="ledger">Ledger</a>
+    <a href="#/register" data-nav="register">Register</a>
+    <a href="https://github.com/Baophan00/releaseproof-genlayer" target="_blank" rel="noopener noreferrer">Source <span class="ext">↗</span></a>
+  </nav>
+  <div class="acting">
+    <div class="acting-row">
+      <label for="acting">ACTING AS</label>
+      <select id="acting" aria-label="Demo key used to submit claims"></select>
+    </div>
+    <span class="demo-chip">DEMO KEYS · NO FUNDS</span>
+  </div>
+</header>
+
+<div id="banner" class="banner" role="alert" hidden>
+  <span id="banner-text"></span>
+  <button id="banner-retry" type="button" class="banner-retry">Retry</button>
+</div>
+
+<main id="main">
+  <!-- ------------------------------------------------------------ LEDGER -->
+  <section id="view-ledger" class="view" aria-labelledby="ledger-title">
+    <div class="hero">
+      <div class="hero-copy">
+        <p class="kicker"><span class="blip"></span> GENLAYER STUDIO · CONSENSUS-READ RELEASES</p>
+        <h1 id="ledger-title">Release claims,<br>checked at <em>the source.</em></h1>
+        <p class="lede">A maintainer writes down a repository and a tag. Every validator in one consensus round reads the public GitHub release API and must agree on exactly what GitHub returned — tag, title, publication date, assets, commit-ish and release URL. No model call. No badge the submitter can issue to themselves.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#/register">Register a release <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="#ledger">Open the ledger <span aria-hidden="true">↓</span></a>
+        </div>
+        <dl class="hero-facts">
+          <div><dt>NETWORK</dt><dd>Studio</dd></div>
+          <div><dt>CONSENSUS</dt><dd>strict_eq</dd></div>
+          <div><dt>MODEL CALLS</dt><dd>none</dd></div>
+          <div><dt>FAILED READ</dt><dd>no state</dd></div>
+        </dl>
+      </div>
+
+      <aside class="terminal" aria-label="Latest verified release, read from the contract">
+        <div class="terminal-bar">
+          <span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="terminal-title">releaseproof.verify</span>
+          <span class="terminal-net">STUDIO</span>
+        </div>
+        <div class="terminal-body">
+          <p class="terminal-cmd"><span class="prompt">$</span> releaseproof inspect --latest</p>
+          <div id="hero-terminal" class="terminal-readout">
+            <div class="skeleton-line w80"></div>
+            <div class="skeleton-line w60"></div>
+            <div class="skeleton-line w90"></div>
+            <div class="skeleton-line w50"></div>
+          </div>
+          <div id="hero-stamp" class="stamp stamp-empty" aria-hidden="true">AWAITING<br>CHECK</div>
+        </div>
+        <div class="terminal-foot">
+          <span id="hero-foot-left">api.github.com</span>
+          <span id="hero-foot-right">no model in the loop</span>
+        </div>
+      </aside>
+    </div>
+
+    <div class="stat-strip" id="stats" aria-label="Ledger statistics">
+      <div class="stat"><span class="stat-label">RELEASES</span><span class="stat-num skeleton-text">—</span></div>
+      <div class="stat"><span class="stat-label">VERIFIED</span><span class="stat-num skeleton-text">—</span></div>
+      <div class="stat"><span class="stat-label">PENDING</span><span class="stat-num skeleton-text">—</span></div>
+      <div class="stat"><span class="stat-label">REPOSITORIES</span><span class="stat-num skeleton-text">—</span></div>
+    </div>
+
+    <div class="ledger" id="ledger">
+      <div class="section-head">
+        <div>
+          <p class="section-index">01 / PUBLIC LEDGER</p>
+          <h2>Every claim, and what the source said.</h2>
+        </div>
+        <button id="refresh" class="btn btn-small" type="button"><span class="refresh-glyph" aria-hidden="true">↻</span> Refresh</button>
+      </div>
+
+      <div class="ledger-tools">
+        <label class="search" for="search">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="search" type="search" placeholder="Search repository, tag or title" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="filters" role="group" aria-label="Filter by status">
+          <button type="button" class="filter is-on" data-filter="all">All <span id="count-all">0</span></button>
+          <button type="button" class="filter" data-filter="verified">Verified <span id="count-verified">0</span></button>
+          <button type="button" class="filter" data-filter="pending">Pending <span id="count-pending">0</span></button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">REPOSITORY</th>
+              <th scope="col">TAG</th>
+              <th scope="col">RELEASE TITLE</th>
+              <th scope="col">PUBLISHED</th>
+              <th scope="col">CHECKED</th>
+              <th scope="col">STATUS</th>
+              <th scope="col"><span class="sr">Open</span></th>
+            </tr>
+          </thead>
+          <tbody id="ledger-body">
+            <tr class="skeleton-row"><td colspan="8"><div class="skeleton-line w90"></div></td></tr>
+            <tr class="skeleton-row"><td colspan="8"><div class="skeleton-line w70"></div></td></tr>
+            <tr class="skeleton-row"><td colspan="8"><div class="skeleton-line w80"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ledger-foot" id="ledger-foot">Reading the contract…</p>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------- REGISTER -->
+  <section id="view-register" class="view" aria-labelledby="register-title" hidden>
+    <div class="page-head">
+      <a class="back" href="#/">← Ledger</a>
+      <p class="section-index">02 / REGISTER A CLAIM</p>
+      <h1 id="register-title">Write down the claim.<br><em>Let the source answer.</em></h1>
+      <p class="lede narrow">Registering does not verify anything. It creates a pending record. The record only becomes verified when a consensus round fetches the GitHub release API and every validator agrees on the returned facts.</p>
+    </div>
+
+    <div class="register-grid">
+      <form id="register-form" class="form-panel" novalidate>
+        <div class="panel-label">
+          <span>NEW CLAIM</span>
+          <span class="mono">releaseproof.register()</span>
+        </div>
+        <label class="field" for="repo">
+          <span class="field-label">GITHUB REPOSITORY</span>
+          <input id="repo" name="repo" type="text" placeholder="owner/name" autocomplete="off" spellcheck="false" required>
+          <span class="field-hint">Exactly <code>owner/name</code>. Kept as written, keyed case-insensitively.</span>
+        </label>
+        <label class="field" for="tag">
+          <span class="field-label">RELEASE TAG</span>
+          <input id="tag" name="tag" type="text" placeholder="v2.2.0" autocomplete="off" spellcheck="false" required>
+          <span class="field-hint">The Git tag GitHub published the release under. 1–100 safe characters.</span>
+        </label>
+        <div class="api-preview">
+          <span class="api-preview-label">SOURCE THAT WILL BE READ</span>
+          <code id="api-preview">api.github.com/repos/owner/name/releases/tags/tag</code>
+        </div>
+        <div class="acting-line">
+          <span>SUBMITTED BY</span>
+          <code id="submitter">—</code>
+        </div>
+        <button id="register-submit" type="submit" class="btn btn-primary btn-wide">Register claim <span aria-hidden="true">→</span></button>
+        <p class="form-note">This writes to the public ledger. The record starts <b class="pending-text">pending</b>. Nothing is marked verified at registration.</p>
+        <div id="register-status" class="form-status" aria-live="polite" hidden></div>
+      </form>
+
+      <aside class="steps" aria-label="How a release is checked">
+        <p class="panel-label"><span>HOW A CHECK WORKS</span><span class="mono">one round</span></p>
+        <ol>
+          <li>
+            <span class="step-no">01</span>
+            <div><h3>Register</h3><p>The repository and tag are stored as a pending claim. The submitter is recorded, but the submitter cannot set the status.</p></div>
+          </li>
+          <li>
+            <span class="step-no">02</span>
+            <div><h3>Fetch</h3><p>Each validator calls <code>api.github.com/repos/{owner}/{repo}/releases/tags/{tag}</code> itself, inside the nondeterministic block.</p></div>
+          </li>
+          <li>
+            <span class="step-no">03</span>
+            <div><h3>Agree</h3><p><code>gl.eq_principle.strict_eq</code> compares one canonical string: tag, title, date, URL, commit-ish, asset count and first asset names. Mismatch means no write.</p></div>
+          </li>
+        </ol>
+        <div class="steps-note">
+          <span class="blip"></span>
+          <p>A draft, a 404, a non-JSON answer, a missing field or a different tag leaves the claim pending and changes nothing.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ DETAIL -->
+  <section id="view-detail" class="view" aria-labelledby="detail-title" hidden>
+    <div id="detail-root">
+      <div class="skeleton-line w40"></div>
+      <div class="skeleton-line w80"></div>
+      <div class="skeleton-line w60"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-grid">
+    <div>
+      <span class="footer-mark">RELEASEPROOF</span>
+      <p>Release claims, checked at the source. Built on GenLayer Studio with genlayer-js 2.2.0.</p>
+    </div>
+    <div class="footer-col">
+      <span class="footer-label">CONTRACT</span>
+      <a id="footer-contract" href="#" target="_blank" rel="noopener noreferrer">—</a>
+      <span class="footer-sub">GenLayer Studio Network</span>
+    </div>
+    <div class="footer-col">
+      <span class="footer-label">SOURCE</span>
+      <a href="https://github.com/Baophan00/releaseproof-genlayer" target="_blank" rel="noopener noreferrer">Baophan00/releaseproof-genlayer ↗</a>
+      <span class="footer-sub">MIT · tests and deploy scripts included</span>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>NO MODEL · EXACT JSON FIELDS · FAILED CHECKS REVERT</span>
+    <span id="footer-status">READY</span>
+  </div>
+</footer>
+
+<div id="tx" class="tx" role="status" aria-live="polite" hidden></div>
+
+<script src="bundle.js"></script>
+</body>
+</html>
