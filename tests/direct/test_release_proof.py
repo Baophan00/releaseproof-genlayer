@@ -10,6 +10,7 @@ mocked, so validation, JSON parsing and the stored record are all exercised.
 import json
 import re
 import time
+from datetime import datetime, timezone
 
 import pytest
 
@@ -116,16 +117,64 @@ class TestRegister:
         with direct_vm.expect_revert("tag must be 1"):
             contract.register("a/repo", "v" * 101)
 
-    def test_duplicate_repo_tag_is_refused_case_insensitively(
+    def test_duplicate_repo_with_same_tag_case_is_refused_regardless_of_repo_case(
         self, direct_vm, direct_deploy, direct_alice
     ):
         contract = deploy(direct_deploy)
         registered(contract, direct_vm, direct_alice, "genlayerlabs/genlayer-js", "v2.2.0")
 
+        # Repository names are case-insensitive on GitHub, so the same exact
+        # tag under a differently-cased repository is still the same claim.
         with direct_vm.expect_revert("already registered as release 1"):
-            registered(contract, direct_vm, direct_alice, "GenLayerLabs/GenLayer-JS", "V2.2.0")
+            registered(contract, direct_vm, direct_alice, "GenLayerLabs/GenLayer-JS", "v2.2.0")
 
         assert contract.stats()["releases"] == 1
+
+    def test_wrong_case_tag_does_not_block_correct_tag_and_case_distinct_tags_coexist(
+        self, direct_vm, direct_deploy, direct_alice
+    ):
+        contract = deploy(direct_deploy)
+        # Register the wrong-case tag first. Under the old lowercased key this
+        # permanently blocked the correct tag below.
+        wrong = registered(
+            contract, direct_vm, direct_alice, "genlayerlabs/genlayer-js", "V2.2.0"
+        )
+        correct = registered(
+            contract, direct_vm, direct_alice, "genlayerlabs/genlayer-js", "v2.2.0"
+        )
+
+        assert wrong["id"] == 1
+        assert wrong["tag"] == "V2.2.0"
+        assert correct["id"] == 2
+        assert correct["tag"] == "v2.2.0"
+        assert contract.stats() == {
+            "releases": 2,
+            "pending": 2,
+            "verified": 0,
+            "repositories": 1,
+        }
+
+        # The exact duplicate of the correct-case tag is still refused.
+        with direct_vm.expect_revert("already registered as release 2"):
+            registered(
+                contract, direct_vm, direct_alice, "GenLayerLabs/GenLayer-JS", "v2.2.0"
+            )
+
+        # The correct-case claim verifies against GitHub's exact answer...
+        mock_release(direct_vm, "genlayerlabs/genlayer-js", "v2.2.0", payload(tag="v2.2.0"))
+        out = contract.verify("2")
+        assert out["status"] == "verified"
+        assert out["tag"] == "v2.2.0"
+
+        # ...while the wrong-case claim can never verify against that answer
+        # and stays pending as its own separate claim.
+        direct_vm.clear_mocks()
+        mock_release(direct_vm, "genlayerlabs/genlayer-js", "V2.2.0", payload(tag="v2.2.0"))
+        with direct_vm.expect_revert("different tag"):
+            contract.verify("1")
+        assert contract.get_release("1")["status"] == "pending"
+        assert contract.get_release("1")["tag"] == "V2.2.0"
+        assert contract.get_release("2")["status"] == "verified"
 
     def test_repo_and_tag_keep_their_case_in_the_record(
         self, direct_vm, direct_deploy, direct_alice
@@ -360,7 +409,7 @@ class TestVerify:
         first = contract.verify("1")
         time.sleep(1.05)
         direct_vm.clear_mocks()
-        direct_vm.warp("2026-12-05T12:00:00+00:00")
+        direct_vm.warp(datetime.fromtimestamp(time.time() + 3600, timezone.utc).isoformat())
         mock_release(
             direct_vm,
             "genlayerlabs/genlayer-js",
@@ -373,6 +422,63 @@ class TestVerify:
         assert second["status"] == "verified"
         assert second["title"] == "genlayer-js v2.2.0"
         assert second["verified_at"] > first["verified_at"]
+        assert contract.stats() == {
+            "releases": 1,
+            "pending": 0,
+            "verified": 1,
+            "repositories": 1,
+        }
+
+    def test_failed_recheck_preserves_the_historical_verified_attestation(
+        self, direct_vm, direct_deploy, direct_alice
+    ):
+        contract = deploy(direct_deploy)
+        registered(contract, direct_vm, direct_alice)
+        direct_vm.warp(datetime.fromtimestamp(time.time() + 60, timezone.utc).isoformat())
+        mock_release(
+            direct_vm,
+            "genlayerlabs/genlayer-js",
+            "v2.2.0",
+            payload(assets=[{"name": "genlayer-js-2.2.0.tgz"}]),
+        )
+        first = contract.verify("1")
+        assert first["status"] == "verified"
+        assert first["verified_at"] > 0
+
+        # The release disappears from GitHub: a 404 re-check must write
+        # nothing. The record below is the historical attestation of the
+        # last successful check, preserved exactly; it does not establish
+        # that the release still exists today.
+        direct_vm.clear_mocks()
+        direct_vm.warp(datetime.fromtimestamp(time.time() + 120, timezone.utc).isoformat())
+        mock_release(
+            direct_vm,
+            "genlayerlabs/genlayer-js",
+            "v2.2.0",
+            {"message": "Not Found", "documentation_url": "https://docs.github.com"},
+            status=404,
+        )
+        with direct_vm.expect_revert("no published GitHub release"):
+            contract.verify("1")
+
+        after_404 = contract.get_release("1")
+        assert after_404 == first
+        assert after_404["status"] == "verified"
+        assert after_404["verified_at"] == first["verified_at"]
+        assert contract.is_verified("1") is True
+
+        # A draft answer on a later re-check preserves it just the same.
+        direct_vm.clear_mocks()
+        mock_release(
+            direct_vm,
+            "genlayerlabs/genlayer-js",
+            "v2.2.0",
+            payload(draft=True),
+        )
+        with direct_vm.expect_revert("draft"):
+            contract.verify("1")
+
+        assert contract.get_release("1") == first
         assert contract.stats() == {
             "releases": 1,
             "pending": 0,

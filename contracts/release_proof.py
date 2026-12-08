@@ -19,8 +19,12 @@ answer, not by the submitter's word.
     is_verified     a small view for callers
 
 A failed read changes nothing. A draft release, a missing field, a non-JSON
-answer, a network failure or a tag mismatch raises and leaves the claim pending,
-so a broken fetch can never turn into a verified record.
+answer, a network failure or a tag mismatch raises and leaves the stored
+record exactly as it was: a pending claim stays pending, and a verified
+record keeps its historical attestation unchanged. That preserved attestation
+is evidence of the last successful check only; it does not establish that the
+release still exists on GitHub. Only exact JSON from GitHub can create or
+refresh a verified record, so a broken fetch can never turn into one.
 """
 
 import json
@@ -163,9 +167,12 @@ class ReleaseProof(gl.Contract):
         return text
 
     def _key(self, repo: str, tag: str) -> str:
-        # The registry key is case-insensitive even though the claim keeps the
-        # repository and tag exactly as the submitter wrote them.
-        return repo.lower() + "@" + tag.lower()
+        # Repository names on GitHub are case-insensitive, so the owner/name
+        # part is lowercased. Tags are case-sensitive, and GitHub supports
+        # tags that differ only by case, so the tag part keeps its exact case:
+        # registering a wrong-case tag can never block the correct tag, and
+        # case-distinct tags coexist as separate claims.
+        return repo.lower() + "@" + tag
 
     def _load(self, release_id: str) -> Release:
         text = str(release_id).strip()

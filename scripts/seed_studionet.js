@@ -116,7 +116,7 @@ async function write(client, address, functionName, args, label) {
     const already = (existing || []).find(
       (row) =>
         String(row.repo).toLowerCase() === seed.repo.toLowerCase() &&
-        String(row.tag).toLowerCase() === seed.tag.toLowerCase()
+        String(row.tag) === seed.tag
     );
     if (!already) {
       await write(client, address, "register", [seed.repo, seed.tag], `register ${seed.tag}`);
@@ -133,7 +133,7 @@ async function write(client, address, functionName, args, label) {
     const row = (rows || []).find(
       (item) =>
         String(item.repo).toLowerCase() === seed.repo.toLowerCase() &&
-        String(item.tag).toLowerCase() === seed.tag.toLowerCase()
+        String(item.tag) === seed.tag
     );
     if (!row) throw new Error(`registration for ${seed.repo}@${seed.tag} not found`);
     if (row.status === "verified") {

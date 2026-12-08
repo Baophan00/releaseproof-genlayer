@@ -2,7 +2,7 @@ import { createClient, createAccount } from "genlayer-js";
 import { studionet } from "genlayer-js/chains";
 
 /* ------------------------------------------------------------------ config */
-const CONTRACT = "0xcee39fdE5c5CA4fcB71C2EDE1E9E2876778679D2";
+const CONTRACT = "0xd4E07c0bE575Bd1127dDE9E11c6a39f30a739dfc";
 const EXPLORER = "https://explorer-studio.genlayer.com";
 const CACHE_KEY = `releaseproof.cache.${CONTRACT.toLowerCase()}`;
 const ACTING_KEY = "releaseproof.acting";
@@ -19,21 +19,15 @@ const FEE_PARAMS = {
    read lands during a Studio RPC limit still sees the real ledger instead of
    an empty table. The normal live read replaces this immediately. */
 const SNAPSHOT = {
-  at: "2026-12-04T10:20:00Z",
-  stats: { releases: 3, verified: 2, pending: 1, repositories: 1 },
+  at: "2026-12-08T03:26:50Z",
+  stats: { releases: 2, verified: 2, pending: 0, repositories: 1 },
   releases: [
-    {
-      id: 3, submitter: "0x11549256fb90b6185e962e22641e8c9638e3c6b6",
-      repo: "genlayerlabs/genlayer-js", tag: "v2.0.0", title: "",
-      published_at: "", assets_count: 0, release_url: "", target_commitish: "",
-      status: "pending", verified_at: 0, last_error: "",
-    },
     {
       id: 2, submitter: "0x125d6517c30113c531ceba35f2640dc05baacf69",
       repo: "genlayerlabs/genlayer-js", tag: "v2.1.0", title: "v2.1.0",
       published_at: "2026-11-25T11:43:56Z", assets_count: 0,
       release_url: "https://github.com/genlayerlabs/genlayer-js/releases/tag/v2.1.0",
-      target_commitish: "main", status: "verified", verified_at: 1796378121,
+      target_commitish: "main", status: "verified", verified_at: 1796700410,
       last_error: "",
     },
     {
@@ -41,7 +35,7 @@ const SNAPSHOT = {
       repo: "genlayerlabs/genlayer-js", tag: "v2.2.0", title: "v2.2.0",
       published_at: "2026-11-26T13:38:29Z", assets_count: 0,
       release_url: "https://github.com/genlayerlabs/genlayer-js/releases/tag/v2.2.0",
-      target_commitish: "main", status: "verified", verified_at: 1796378362,
+      target_commitish: "main", status: "verified", verified_at: 1796700371,
       last_error: "",
     },
   ],
